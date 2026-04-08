@@ -60,12 +60,12 @@ const SEM_TOKEN_MAP = {
 
 // Define pathway chains: ordered list of nodes forming the causal chain
 const PATHWAY_CHAINS = {
-  P1: { label: 'Aging → HTN → CVD', novel: false, evidence: 'Established — well-documented in cardiovascular epidemiology', nodes: ['age_s1', 'systbp', 'outcome_any_cvd'], edges: [['age_s1','systbp'], ['systbp','outcome_any_cvd']] },
-  P2: { label: 'Obesity → Desat → CVD', novel: false, evidence: 'Established — obesity-driven OSA mechanism', nodes: ['bmi_s1', 'avgsat', 'systbp', 'outcome_any_cvd'], edges: [['bmi_s1','avgsat'], ['bmi_s1','systbp'], ['systbp','outcome_any_cvd']] },
-  P3: { label: 'Benzod → Sleep → BMI → DM → CVD', novel: true, evidence: 'Novel — discovered by causal discovery (3-algo consensus)', nodes: ['benzod1', 'sleepy02', 'bmi_s1', 'ohga1', 'outcome_any_cvd'], edges: [['benzod1','sleepy02'], ['sleepy02','bmi_s1'], ['naps02','ohga1'], ['ohga1','outcome_any_cvd']] },
-  P4: { label: 'Sleep Apnea → HF → CVD', novel: true, evidence: 'Novel — OSA to heart failure link found by causal discovery', nodes: ['sa15', 'hf15', 'outcome_any_cvd'], edges: [['sa15','hf15'], ['hf15','outcome_any_cvd']] },
-  P6: { label: 'Napping → DM → HTN → CVD', novel: false, evidence: 'Established — metabolic syndrome pathway (diabetes → CVD)', nodes: ['naps02', 'ohga1', 'systbp', 'outcome_any_cvd'], edges: [['naps02','ohga1'], ['ohga1','systbp'], ['systbp','outcome_any_cvd']] },
-  P8: { label: 'HF → Warfarin → CVD', novel: false, evidence: 'Established — medication co-prescription as disease severity proxy', nodes: ['hf15', 'warf1', 'outcome_any_cvd'], edges: [['hf15','warf1'], ['warf1','outcome_any_cvd']] },
+  P1: { label: 'Age → SysBP → CVD', novel: false, evidence: 'Established — aging → hypertension → cardiovascular disease', nodes: ['age_s1', 'systbp', 'outcome_any_cvd'], edges: [['age_s1','systbp'], ['systbp','outcome_any_cvd']] },
+  P2: { label: 'BMI → SysBP → CVD', novel: false, evidence: 'Established — obesity → hypertension → CVD', nodes: ['bmi_s1', 'systbp', 'outcome_any_cvd'], edges: [['bmi_s1','systbp'], ['systbp','outcome_any_cvd']] },
+  P3: { label: 'Napping → DM → CVD | Benzod → Sleep → BMI → SysBP → CVD', novel: true, evidence: 'Novel — two causal chains discovered by 3-algo consensus', nodes: ['naps02', 'ohga1', 'benzod1', 'sleepy02', 'bmi_s1', 'systbp', 'outcome_any_cvd'], edges: [['naps02','ohga1'], ['ohga1','outcome_any_cvd'], ['benzod1','sleepy02'], ['sleepy02','bmi_s1'], ['bmi_s1','systbp'], ['systbp','outcome_any_cvd']] },
+  P4: { label: 'Sleep Apnea → HF → CVD', novel: true, evidence: 'Novel — OSA → heart failure → CVD found by causal discovery', nodes: ['sa15', 'hf15', 'outcome_any_cvd'], edges: [['sa15','hf15'], ['hf15','outcome_any_cvd']] },
+  P6: { label: 'Napping → DM → SysBP → CVD', novel: false, evidence: 'Established — metabolic syndrome: napping → diabetes → hypertension → CVD', nodes: ['naps02', 'ohga1', 'systbp', 'outcome_any_cvd'], edges: [['naps02','ohga1'], ['ohga1','systbp'], ['systbp','outcome_any_cvd']] },
+  P8: { label: 'HF → Warfarin → CVD', novel: false, evidence: 'Established — heart failure → anticoagulant use → CVD severity', nodes: ['hf15', 'warf1', 'outcome_any_cvd'], edges: [['hf15','warf1'], ['warf1','outcome_any_cvd']] },
 };
 
 // Clinical variable display config
@@ -380,10 +380,15 @@ function App() {
                 </span>
               </label>
               <div className="chain-display">
-                {activeChain.nodes.map((n, i) => (
-                  <span key={n}>
-                    <span className="chain-node">{NODE_LABELS[n] || n}</span>
-                    {i < activeChain.nodes.length - 1 && <span className="chain-arrow"> → </span>}
+                {activeChain.edges.map(([src, dst], i) => (
+                  <span key={`${src}-${dst}`}>
+                    {i === 0 && <span className="chain-node">{NODE_LABELS[src] || src}</span>}
+                    {i > 0 && activeChain.edges[i - 1][1] !== src && (
+                      <><br /><span className="chain-node">{NODE_LABELS[src] || src}</span></>
+                    )}
+                    <span className="chain-arrow"> → </span>
+                    <span className="chain-node">{NODE_LABELS[dst] || dst}</span>
+                    {i < activeChain.edges.length - 1 && activeChain.edges[i + 1][0] === dst && null}
                   </span>
                 ))}
               </div>
